@@ -8,6 +8,9 @@ import { MoneyProvider } from "@/context/MoneyContext";
 export const metadata = {
   title: "Money Manager",
   description: "Track your income, expense, loans and accounts",
+  icons: {
+    icon: "/brand-logo.png",
+  },
 };
 
 export default function RootLayout({ children }) {

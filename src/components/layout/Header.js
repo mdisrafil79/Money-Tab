@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -23,7 +24,19 @@ export default function Header() {
   return (
     <header className="flex items-center justify-between px-4 md:px-8 xl:px-10 py-5 sticky top-0 bg-[#f6f8f7]/95 backdrop-blur z-40">
       <div>
-        <p className="md:hidden text-xs font-bold text-[#123f43]">Ledger</p>
+        <div className="md:hidden flex items-center gap-1.5 text-xs font-bold text-[#123f43]">
+          <span className="relative h-7 w-7 overflow-hidden">
+            <Image
+              src="/brand-logo.png"
+              alt="Ledger"
+              width={42}
+              height={42}
+              className="absolute left-1/2 top-1/2 h-[42px] w-[42px] max-w-none -translate-x-1/2 -translate-y-1/2"
+              priority
+            />
+          </span>
+          Ledger
+        </div>
         <h2 className="text-[27px] md:text-[32px] font-bold text-[#111d17]">
           {titles[pathname] || t.appName}
         </h2>

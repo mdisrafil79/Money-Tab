@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
@@ -24,8 +25,15 @@ export default function Sidebar() {
   return (
     <aside className="hidden md:flex w-[210px] shrink-0 min-h-screen flex-col bg-white border-r border-[#edf1ee] px-4 py-5 sticky top-0 h-screen">
       <div className="flex items-center gap-3 mb-8 px-1">
-        <div className="w-9 h-9 rounded-lg bg-[#123f43] text-white flex items-center justify-center text-sm font-bold shadow-sm">
-          b
+        <div className="relative h-10 w-10 shrink-0 overflow-hidden">
+          <Image
+            src="/brand-logo.png"
+            alt="Ledger"
+            width={60}
+            height={60}
+            className="absolute left-1/2 top-1/2 h-[60px] w-[60px] max-w-none -translate-x-1/2 -translate-y-1/2"
+            priority
+          />
         </div>
         <div>
           <h1 className="!font-sans font-bold text-[15px] leading-tight text-[#18211d]">Ledger</h1>
