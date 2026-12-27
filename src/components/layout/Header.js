@@ -28,14 +28,14 @@ export default function Header() {
           <span className="relative h-7 w-7 overflow-hidden">
             <Image
               src="/brand-logo.png"
-              alt="Ledger"
+              alt="Money Tab"
               width={42}
               height={42}
               className="absolute left-1/2 top-1/2 h-[42px] w-[42px] max-w-none -translate-x-1/2 -translate-y-1/2"
               priority
             />
           </span>
-          Ledger
+          Money Tab
         </div>
         <h2 className="text-[27px] md:text-[32px] font-bold text-[#111d17]">
           {titles[pathname] || t.appName}

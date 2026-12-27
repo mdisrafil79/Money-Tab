@@ -28,7 +28,7 @@ export default function Sidebar() {
         <div className="relative h-10 w-10 shrink-0 overflow-hidden">
           <Image
             src="/brand-logo.png"
-            alt="Ledger"
+            alt="Money Tab"
             width={60}
             height={60}
             className="absolute left-1/2 top-1/2 h-[60px] w-[60px] max-w-none -translate-x-1/2 -translate-y-1/2"
@@ -36,7 +36,7 @@ export default function Sidebar() {
           />
         </div>
         <div>
-          <h1 className="!font-sans font-bold text-[15px] leading-tight text-[#18211d]">Ledger</h1>
+          <h1 className="!font-sans font-bold text-[15px] leading-tight text-[#18211d]">Money Tab</h1>
           <p className="text-[10px] text-[#7d8c84] mt-0.5">Personal money manager</p>
         </div>
       </div>

@@ -1,6 +1,6 @@
 export const translations = {
   en: {
-    appName: "Money Manager",
+    appName: "Money Tab",
     dashboard: "Dashboard",
     transactions: "Transactions",
     calendar: "Calendar",
@@ -75,7 +75,7 @@ export const translations = {
     transport: "Transport",
   },
   bn: {
-    appName: "মানি ম্যানেজার",
+    appName: "Money Tab",
     dashboard: "ড্যাশবোর্ড",
     transactions: "লেনদেন",
     calendar: "ক্যালেন্ডার",

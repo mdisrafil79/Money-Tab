@@ -6,7 +6,7 @@ import { LanguageProvider } from "@/context/LanguageContext";
 import { MoneyProvider } from "@/context/MoneyContext";
 
 export const metadata = {
-  title: "Money Manager",
+  title: "Money Tab",
   description: "Track your income, expense, loans and accounts",
   icons: {
     icon: "/brand-logo.png",
