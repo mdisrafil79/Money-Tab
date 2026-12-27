@@ -33,7 +33,7 @@ export default function LoanForm() {
       <input type="number" required min="1" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className={inputClass} />
       <label className="text-xs font-bold text-gray-500">{t.accountType}</label>
       <select value={form.accountId} onChange={(e) => setForm({ ...form, accountId: e.target.value })} className={inputClass}>
-        {accounts.map((a) => <option key={a.id} value={a.id}>{a.icon} {a.name}</option>)}
+        {accounts.map((a) => <option key={a.id} value={a.id}>{a.icon} {t[a.id] || a.name}</option>)}
       </select>
       <label className="text-xs font-bold text-gray-500">{t.date}</label>
       <input type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className={inputClass} />

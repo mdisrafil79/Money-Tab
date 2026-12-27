@@ -7,12 +7,20 @@ import { useMoney } from "@/context/MoneyContext";
 import { getCategoryName } from "@/lib/categories";
 import { todayString } from "@/lib/format";
 
-export default function TransactionForm() {
+export default function TransactionForm({ initialType = "expense" }) {
   const { t } = useLanguage();
   const { accounts, incomeCategories, expenseCategories, addTransaction, addCategory } = useMoney();
   const router = useRouter();
-  const [type, setType] = useState("expense");
-  const [form, setForm] = useState({ date: todayString(), amount: "", categoryId: "household", accountId: "cash", notes: "", description: "", picture: null });
+  const [type, setType] = useState(initialType);
+  const [form, setForm] = useState({
+    date: todayString(),
+    amount: "",
+    categoryId: initialType === "income" ? "salary" : "household",
+    accountId: "cash",
+    notes: "",
+    description: "",
+    picture: null,
+  });
   const categories = type === "income" ? incomeCategories : expenseCategories;
   const inputClass = "w-full bg-white border border-[#e3eae4] rounded-xl px-4 py-3 text-sm";
 
@@ -55,7 +63,7 @@ export default function TransactionForm() {
       </select>
       <label className="text-xs font-bold text-gray-500">{t.accountType}</label>
       <select value={form.accountId} onChange={(e) => setForm({ ...form, accountId: e.target.value })} className={inputClass}>
-        {accounts.map((a) => <option key={a.id} value={a.id}>{a.icon} {a.name}</option>)}
+        {accounts.map((a) => <option key={a.id} value={a.id}>{a.icon} {t[a.id] || a.name}</option>)}
       </select>
       <label className="text-xs font-bold text-gray-500">{t.notes}</label>
       <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className={inputClass} />

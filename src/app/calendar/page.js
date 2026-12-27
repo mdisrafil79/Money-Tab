@@ -4,7 +4,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useMoney } from "@/context/MoneyContext";
 import TransactionList from "@/components/transactions/TransactionList";
 import { getDailySummary } from "@/lib/calculations";
-import { formatMoney, todayString } from "@/lib/format";
+import { formatMoney, formatDate, todayString } from "@/lib/format";
 
 export default function CalendarPage() {
   const { t, language } = useLanguage();
@@ -37,7 +37,15 @@ export default function CalendarPage() {
           <button onClick={() => changeMonth(1)} className="w-9 h-9 rounded-full bg-gray-100 font-bold">›</button>
         </div>
         <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-gray-400 mb-2">
-          {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((d) => <div key={d}>{d}</div>)}
+          {[
+            t.sunday,
+            t.monday,
+            t.tuesday,
+            t.wednesday,
+            t.thursday,
+            t.friday,
+            t.saturday,
+          ].map((day) => <div key={day}>{day}</div>)}
         </div>
         <div className="grid grid-cols-7 gap-1">
           {Array.from({ length: firstDay }).map((_, i) => <div key={"e" + i} />)}
@@ -49,18 +57,18 @@ export default function CalendarPage() {
               <button key={day} onClick={() => setSelected(ds)}
                 className={`rounded-lg py-2 text-xs ${selected === ds ? "bg-[#123f43] text-white font-bold" : "hover:bg-gray-100"}`}>
                 {day}
-                {s.expense > 0 && <span className={`block text- ${selected === ds ? "text-white/80" : "text-red-500"}`}>-{s.expense}</span>}
-                {s.income > 0 && <span className={`block text- ${selected === ds ? "text-white/80" : "text-green-600"}`}>+{s.income}</span>}
+                {s.expense > 0 && <span className={`block text-[9px] ${selected === ds ? "text-white/80" : "text-red-500"}`}>-{s.expense}</span>}
+                {s.income > 0 && <span className={`block text-[9px] ${selected === ds ? "text-white/80" : "text-green-600"}`}>+{s.income}</span>}
               </button>
             );
           })}
         </div>
       </div>
       <div className="bg-white rounded-[14px] border border-[#e8edea] p-4 h-fit">
-        <p className="text-xs font-bold mb-3">{selected}</p>
+        <p className="text-xs font-bold mb-3">{formatDate(selected, language)}</p>
         <p className="text-[10px] mb-3">
-          <span className="text-[#168c66]">Income: {formatMoney(summary.income)}</span>
-          <span className="text-[#d5685e] ml-3">Expense: {formatMoney(summary.expense)}</span>
+          <span className="text-[#168c66]">{t.income}: {formatMoney(summary.income)}</span>
+          <span className="text-[#d5685e] ml-3">{t.expense}: {formatMoney(summary.expense)}</span>
         </p>
         <TransactionList transactions={summary.transactions} />
       </div>

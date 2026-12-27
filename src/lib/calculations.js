@@ -96,6 +96,19 @@ export function getLoanRemaining(loan) {
   return Number(loan.amount) - Number(loan.repaid || 0);
 }
 
+export function canRepayLoan(loan, amount) {
+  const repayment = Number(amount);
+  const remaining = getLoanRemaining(loan);
+  const epsilon =
+    Number.EPSILON * Math.max(1, Math.abs(repayment), Math.abs(remaining));
+  return (
+    Number.isFinite(repayment) &&
+    Number.isFinite(remaining) &&
+    repayment > 0 &&
+    repayment <= remaining + epsilon
+  );
+}
+
 export function getLoanStatus(loan) {
   return getLoanRemaining(loan) <= 0 ? "paid" : "due";
 }

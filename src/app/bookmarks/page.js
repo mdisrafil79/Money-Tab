@@ -12,7 +12,7 @@ export default function BookmarksPage() {
   const bookmarked = applyFilters(transactions.filter((x) => x.bookmarked), filters);
   return (
     <div className="flex flex-col gap-3 max-w-270 mx-auto">
-      <p className="text-xs text-[#7d8c84]">Transactions you marked with a star</p>
+      <p className="text-xs text-[#7d8c84]">{t.bookmarkedDescription}</p>
       <TransactionList transactions={bookmarked} emptyText={t.noBookmarks} />
     </div>
   );

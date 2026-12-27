@@ -1,11 +1,12 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import {
   defaultIncomeCategories,
   defaultExpenseCategories,
   defaultAccounts,
 } from "@/lib/categories";
+import { canRepayLoan } from "@/lib/calculations";
 
 const MoneyContext = createContext();
 
@@ -15,10 +16,117 @@ const DEMO_IDS = {
   transfers: new Set(["tr1"]),
   loans: new Set(["l1", "l2"]),
 };
+const EMPTY_DATA = {
+  transactions: [],
+  transfers: [],
+  loans: [],
+  accounts: defaultAccounts,
+  incomeCategories: defaultIncomeCategories,
+  expenseCategories: defaultExpenseCategories,
+  storageError: false,
+};
+let clientSnapshot = EMPTY_DATA;
+let isStoreInitialized = false;
+const storeListeners = new Set();
+
+function notifyStore() {
+  storeListeners.forEach((listener) => listener());
+}
+
+function persistSnapshot(data) {
+  try {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        transactions: data.transactions,
+        transfers: data.transfers,
+        loans: data.loans,
+        accounts: data.accounts,
+        incomeCategories: data.incomeCategories,
+        expenseCategories: data.expenseCategories,
+      })
+    );
+    return true;
+  } catch (error) {
+    console.error("Unable to save Money Tab data to local storage.", error);
+    return false;
+  }
+}
 
 function withoutDemoRows(rows, demoIds) {
   if (!Array.isArray(rows)) return [];
   return rows.filter((row) => row && !demoIds.has(row.id));
+}
+
+function validRows(rows, isValidRow) {
+  if (!Array.isArray(rows)) return false;
+  const ids = new Set();
+  return rows.every((row) => {
+    if (!isValidRow(row) || ids.has(row.id)) return false;
+    ids.add(row.id);
+    return true;
+  });
+}
+
+function isValidBackup(data) {
+  const isRecord = (value) => value && typeof value === "object" && !Array.isArray(value);
+  const hasId = (row) => isRecord(row) && typeof row.id === "string" && row.id.length > 0;
+  const hasDate = (row) => typeof row.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.date);
+  const hasPositiveAmount = (row) =>
+    Number.isFinite(Number(row.amount)) && Number(row.amount) > 0;
+  const validCategory = (row) =>
+    hasId(row) &&
+    (row.type === "income" || row.type === "expense") &&
+    typeof row.icon === "string" &&
+    typeof row.color === "string";
+
+  return (
+    data?.format === "money-tab-backup" &&
+    data.version === 1 &&
+    validRows(
+      data.transactions,
+      (row) =>
+        hasId(row) &&
+        (row.type === "income" || row.type === "expense") &&
+        hasPositiveAmount(row) &&
+        typeof row.categoryId === "string" &&
+        typeof row.accountId === "string" &&
+        hasDate(row)
+    ) &&
+    validRows(
+      data.transfers,
+      (row) =>
+        hasId(row) &&
+        hasPositiveAmount(row) &&
+        typeof row.fromAccountId === "string" &&
+        typeof row.toAccountId === "string" &&
+        row.fromAccountId !== row.toAccountId &&
+        hasDate(row)
+    ) &&
+    validRows(
+      data.loans,
+      (row) =>
+        hasId(row) &&
+        (row.type === "given" || row.type === "taken") &&
+        typeof row.personName === "string" &&
+        hasPositiveAmount(row) &&
+        Number.isFinite(Number(row.repaid || 0)) &&
+        typeof row.accountId === "string" &&
+        hasDate(row) &&
+        typeof row.returnDate === "string"
+    ) &&
+    validRows(
+      data.accounts,
+      (row) =>
+        hasId(row) &&
+        typeof row.name === "string" &&
+        typeof row.type === "string" &&
+        typeof row.icon === "string" &&
+        Number.isFinite(Number(row.openingBalance))
+    ) &&
+    validRows(data.incomeCategories, (row) => validCategory(row) && row.type === "income") &&
+    validRows(data.expenseCategories, (row) => validCategory(row) && row.type === "expense")
+  );
 }
 
 function readStoredData() {
@@ -27,97 +135,195 @@ function readStoredData() {
     const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY));
     if (!stored || typeof stored !== "object") return null;
     return {
+      ...EMPTY_DATA,
       ...stored,
       transactions: withoutDemoRows(stored.transactions, DEMO_IDS.transactions),
       transfers: withoutDemoRows(stored.transfers, DEMO_IDS.transfers),
       loans: withoutDemoRows(stored.loans, DEMO_IDS.loans),
+      accounts: Array.isArray(stored.accounts) ? stored.accounts : defaultAccounts,
+      incomeCategories: Array.isArray(stored.incomeCategories)
+        ? stored.incomeCategories
+        : defaultIncomeCategories,
+      expenseCategories: Array.isArray(stored.expenseCategories)
+        ? stored.expenseCategories
+        : defaultExpenseCategories,
+      storageError: false,
     };
   } catch {
     return null;
   }
 }
 
-export function MoneyProvider({ children }) {
-  const [initialData] = useState(readStoredData);
-  const [transactions, setTransactions] = useState(initialData?.transactions || []);
-  const [transfers, setTransfers] = useState(initialData?.transfers || []);
-  const [loans, setLoans] = useState(initialData?.loans || []);
-  const [accounts, setAccounts] = useState(initialData?.accounts || defaultAccounts);
-  const [incomeCategories, setIncomeCategories] = useState(initialData?.incomeCategories || defaultIncomeCategories);
-  const [expenseCategories, setExpenseCategories] = useState(initialData?.expenseCategories || defaultExpenseCategories);
+function initializeStore() {
+  if (isStoreInitialized || typeof window === "undefined") return;
+  const stored = readStoredData();
+  isStoreInitialized = true;
+  if (stored) {
+    clientSnapshot = stored;
+    if (!persistSnapshot(stored)) clientSnapshot = { ...stored, storageError: true };
+  }
+  notifyStore();
+}
 
-  useEffect(() => {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        transactions,
-        transfers,
-        loans,
-        accounts,
-        incomeCategories,
-        expenseCategories,
-      })
-    );
-  }, [transactions, transfers, loans, accounts, incomeCategories, expenseCategories]);
+function subscribeToStore(listener) {
+  storeListeners.add(listener);
+  initializeStore();
+  return () => storeListeners.delete(listener);
+}
+
+function updateStore(updater) {
+  if (!isStoreInitialized && typeof window !== "undefined") initializeStore();
+  const next = updater(clientSnapshot);
+  if (next === clientSnapshot) return true;
+  clientSnapshot = { ...next, storageError: false };
+  const persisted =
+    typeof window === "undefined" || persistSnapshot(clientSnapshot);
+  if (!persisted) {
+    clientSnapshot = { ...clientSnapshot, storageError: true };
+  }
+  notifyStore();
+  return persisted;
+}
+
+export function MoneyProvider({ children }) {
+  const data = useSyncExternalStore(
+    subscribeToStore,
+    () => clientSnapshot,
+    () => EMPTY_DATA
+  );
+  const {
+    transactions,
+    transfers,
+    loans,
+    accounts,
+    incomeCategories,
+    expenseCategories,
+    storageError,
+  } = data;
 
   const allCategories = [...incomeCategories, ...expenseCategories];
 
   function addTransaction(data) {
-    setTransactions((prev) => [
-      { ...data, id: Date.now().toString(), bookmarked: false },
+    updateStore((prev) => ({
       ...prev,
-    ]);
+      transactions: [
+        { ...data, id: Date.now().toString(), bookmarked: false },
+        ...prev.transactions,
+      ],
+    }));
   }
 
   function deleteTransaction(id) {
-    setTransactions((prev) => prev.filter((t) => t.id !== id));
+    updateStore((prev) => ({
+      ...prev,
+      transactions: prev.transactions.filter((transaction) => transaction.id !== id),
+    }));
   }
 
   function updateTransaction(id, data) {
-    setTransactions((prev) =>
-      prev.map((transaction) =>
+    updateStore((prev) => ({
+      ...prev,
+      transactions: prev.transactions.map((transaction) =>
         transaction.id === id ? { ...transaction, ...data } : transaction
-      )
-    );
+      ),
+    }));
   }
 
   function toggleBookmark(id) {
-    setTransactions((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, bookmarked: !t.bookmarked } : t))
-    );
+    updateStore((prev) => ({
+      ...prev,
+      transactions: prev.transactions.map((transaction) =>
+        transaction.id === id
+          ? { ...transaction, bookmarked: !transaction.bookmarked }
+          : transaction
+      ),
+    }));
   }
 
   function addTransfer(data) {
-    setTransfers((prev) => [{ ...data, id: Date.now().toString() }, ...prev]);
+    updateStore((prev) => ({
+      ...prev,
+      transfers: [{ ...data, id: Date.now().toString() }, ...prev.transfers],
+    }));
   }
 
   function addLoan(data) {
-    setLoans((prev) => [
-      { ...data, id: Date.now().toString(), repaid: 0 },
+    updateStore((prev) => ({
       ...prev,
-    ]);
+      loans: [{ ...data, id: Date.now().toString(), repaid: 0 }, ...prev.loans],
+    }));
   }
 
   function updateLoan(id, data) {
-    setLoans((prev) =>
-      prev.map((loan) => (loan.id === id ? { ...loan, ...data } : loan))
-    );
+    updateStore((prev) => ({
+      ...prev,
+      loans: prev.loans.map((loan) => (loan.id === id ? { ...loan, ...data } : loan)),
+    }));
   }
 
   function deleteLoan(id) {
-    setLoans((prev) => prev.filter((loan) => loan.id !== id));
+    updateStore((prev) => ({
+      ...prev,
+      loans: prev.loans.filter((loan) => loan.id !== id),
+    }));
   }
 
   function repayLoan(id, amount) {
-    setLoans((prev) =>
-      prev.map((l) =>
-        l.id === id ? { ...l, repaid: Number(l.repaid || 0) + Number(amount) } : l
-      )
-    );
+    const repayment = Number(amount);
+    const loan = clientSnapshot.loans.find((item) => item.id === id);
+    if (!loan || !canRepayLoan(loan, repayment)) {
+      return false;
+    }
+    updateStore((prev) => ({
+      ...prev,
+      loans: prev.loans.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              repaid: Math.min(
+                Number(item.amount),
+                Number(item.repaid || 0) + repayment
+              ),
+            }
+          : item
+      ),
+    }));
+    return true;
+  }
+
+  function createBackup() {
+    return {
+      format: "money-tab-backup",
+      version: 1,
+      transactions,
+      transfers,
+      loans,
+      accounts,
+      incomeCategories,
+      expenseCategories,
+    };
+  }
+
+  function importBackup(data) {
+    if (!isValidBackup(data)) return false;
+
+    const persisted = updateStore(() => ({
+      transactions: withoutDemoRows(data.transactions, DEMO_IDS.transactions),
+      transfers: withoutDemoRows(data.transfers, DEMO_IDS.transfers),
+      loans: withoutDemoRows(data.loans, DEMO_IDS.loans),
+      accounts: data.accounts,
+      incomeCategories: data.incomeCategories,
+      expenseCategories: data.expenseCategories,
+      storageError: false,
+    }));
+    return persisted ? true : "storage-error";
   }
 
   function addAccount(data) {
-    setAccounts((prev) => [...prev, { ...data, id: Date.now().toString() }]);
+    updateStore((prev) => ({
+      ...prev,
+      accounts: [...prev.accounts, { ...data, id: Date.now().toString() }],
+    }));
   }
 
   // ইউজার নিজে Category বানালে
@@ -129,8 +335,11 @@ export function MoneyProvider({ children }) {
       icon: "🏷️",
       color: "#64748b",
     };
-    if (type === "income") setIncomeCategories((prev) => [...prev, newCategory]);
-    else setExpenseCategories((prev) => [...prev, newCategory]);
+    updateStore((prev) =>
+      type === "income"
+        ? { ...prev, incomeCategories: [...prev.incomeCategories, newCategory] }
+        : { ...prev, expenseCategories: [...prev.expenseCategories, newCategory] }
+    );
     return newCategory;
   }
 
@@ -144,6 +353,7 @@ export function MoneyProvider({ children }) {
         incomeCategories,
         expenseCategories,
         allCategories,
+        storageError,
         addTransaction,
         deleteTransaction,
         updateTransaction,
@@ -153,6 +363,8 @@ export function MoneyProvider({ children }) {
         updateLoan,
         deleteLoan,
         repayLoan,
+        createBackup,
+        importBackup,
         addAccount,
         addCategory,
       }}

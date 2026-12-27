@@ -12,6 +12,9 @@ export default function BalanceCard() {
 
   const totalBalance = getTotalBalance(accounts, transactions, transfers, loans);
   const { income, expense } = getMonthlySummary(transactions, currentMonthString());
+  const accountNames = accounts
+    .map((account) => t[account.id] || account.name)
+    .join(" · ");
 
   return (
     <div className="bg-linear-to-br from-[#174f50] to-[#123f43] text-white rounded-[18px] p-6 md:p-7 shadow-[0_14px_28px_rgba(28,79,76,0.12)]">
@@ -20,7 +23,7 @@ export default function BalanceCard() {
         {formatMoney(totalBalance)}
       </h2>
       <p className="text-white/55 text-xs mt-1">
-        Across all accounts · Cash · Bank · bKash · Nagad
+        {t.acrossAllAccounts}{accountNames ? ` · ${accountNames}` : ""}
       </p>
 
       <div className="grid grid-cols-2 gap-3 mt-5">
@@ -39,9 +42,9 @@ export default function BalanceCard() {
       </div>
 
       <div className="flex gap-2 mt-4">
-        <Link href="/add" className="bg-white text-[#123f43] rounded-full px-4 py-2 text-xs font-bold">+ {t.income}</Link>
-        <Link href="/add" className="bg-white/10 text-white rounded-full px-4 py-2 text-xs font-bold">+ {t.expense}</Link>
-        <Link href="/accounts" className="bg-white/10 text-white rounded-full px-4 py-2 text-xs font-bold">⇄ {t.transfer}</Link>
+        <Link href="/add?type=income" className="bg-white text-[#123f43] rounded-full px-4 py-2 text-xs font-bold">+ {t.income}</Link>
+        <Link href="/add?type=expense" className="bg-white/10 text-white rounded-full px-4 py-2 text-xs font-bold">+ {t.expense}</Link>
+        <Link href="/add?tab=transfer" className="bg-white/10 text-white rounded-full px-4 py-2 text-xs font-bold">⇄ {t.transfer}</Link>
       </div>
     </div>
   );
