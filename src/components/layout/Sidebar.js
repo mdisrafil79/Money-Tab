@@ -37,7 +37,7 @@ export default function Sidebar() {
         </div>
         <div>
           <h1 className="!font-sans font-bold text-[15px] leading-tight text-[#18211d]">Money Tab</h1>
-          <p className="text-[10px] text-[#7d8c84] mt-0.5">Personal money manager</p>
+          <p className="text-[10px] text-[#7d8c84] mt-0.5">Track every money, every day</p>
         </div>
       </div>
 
