@@ -9,7 +9,7 @@ export default function MonthlyPage() {
   const [month, setMonth] = useState(currentMonthString());
   const months = [...new Set(transactions.map((item) => item.date.slice(0, 7)))].sort((a, b) => b.localeCompare(a));
   return (
-    <div className="flex flex-col gap-3 max-w-[1080px] mx-auto">
+    <div className="flex flex-col gap-3 max-w-270 mx-auto">
       <div className="flex justify-end">
         <input type="month" value={month} onChange={(e) => setMonth(e.target.value)}
           className="bg-white border border-[#edf1ee] rounded-lg px-3 py-2.5 text-xs w-full md:w-52" />

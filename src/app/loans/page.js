@@ -46,7 +46,7 @@ export default function LoansPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 max-w-[1080px] mx-auto">
+    <div className="flex flex-col gap-4 max-w-270 mx-auto">
       <div className="rounded-[14px] border border-[#f1e1a8] bg-[#fff9e8] px-4 py-3 text-xs text-[#806f3e]">
         🤝 Loans are kept separate. Loan money is never counted as income or expense.
       </div>

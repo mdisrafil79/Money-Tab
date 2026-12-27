@@ -15,7 +15,7 @@ export default function StatusPage() {
   const status = getStatus(transactions, month);
   const monthKeys = [...new Set(transactions.map((item) => item.date.slice(0, 7)))].sort().slice(-6);
   return (
-    <div className="flex flex-col gap-4 max-w-[1080px] mx-auto">
+    <div className="flex flex-col gap-4 max-w-270 mx-auto">
       <div className="flex justify-end">
         <input type="month" value={month} onChange={(e) => setMonth(e.target.value)}
           className="bg-white border border-[#edf1ee] rounded-lg px-3 py-2.5 text-xs w-full md:w-52" />
@@ -37,7 +37,7 @@ export default function StatusPage() {
       </div>
       <div className="grid lg:grid-cols-[0.9fr_1.1fr] gap-3">
       <div className="bg-white rounded-[14px] p-5 border border-[#e8edea]">
-        <h3 className="!font-sans font-bold text-sm mb-4">{t.categoryBreakdown}</h3>
+        <h3 className="font-sans! font-bold text-sm mb-4">{t.categoryBreakdown}</h3>
         <div className="flex flex-col gap-3">
           {breakdown.map((item) => {
             const category = findCategory(allCategories, item.categoryId);
@@ -57,7 +57,7 @@ export default function StatusPage() {
         </div>
       </div>
       <div className="bg-white rounded-[14px] p-5 border border-[#e8edea]">
-        <h3 className="!font-sans font-bold text-sm mb-5">Income vs Expense</h3>
+        <h3 className="font-sans! font-bold text-sm mb-5">Income vs Expense</h3>
         <div className="h-52 flex items-end gap-3 px-2 border-b border-l border-[#edf1ee]">
           {monthKeys.map((key) => {
             const summary = getMonthlySummary(transactions, key);

@@ -29,7 +29,7 @@ export default function CalendarPage() {
   const summary = getDailySummary(transactions, selected);
 
   return (
-    <div className="grid xl:grid-cols-[minmax(420px,1.05fr)_1.1fr] gap-4 max-w-[1080px] mx-auto">
+    <div className="grid xl:grid-cols-[minmax(420px,1.05fr)_1.1fr] gap-4 max-w-270 mx-auto">
       <div className="bg-white rounded-[14px] p-5 border border-[#e8edea] h-fit">
         <div className="flex items-center justify-between mb-4">
           <button onClick={() => changeMonth(-1)} className="w-9 h-9 rounded-full bg-gray-100 font-bold">‹</button>

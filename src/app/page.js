@@ -18,7 +18,7 @@ export default function DashboardPage() {
     .slice(0, 5);
 
   return (
-    <div className="flex flex-col gap-4 max-w-[1080px] mx-auto">
+    <div className="flex flex-col gap-4 max-w-270 mx-auto">
       <BalanceCard />
 
       <StatusCard />
@@ -42,27 +42,27 @@ export default function DashboardPage() {
       <div className="grid lg:grid-cols-[1.7fr_1fr] gap-4">
         <div>
           <div className="flex items-center justify-between mb-2.5 px-1">
-            <h3 className="!font-sans font-bold text-sm">{t.recentTransactions}</h3>
+            <h3 className="font-sans! font-bold text-sm">{t.recentTransactions}</h3>
             <Link href="/transactions" className="text-xs text-[#123f43] font-bold">View all →</Link>
           </div>
           <TransactionList transactions={recent} />
         </div>
         <div>
           <div className="flex items-center justify-between mb-2.5 px-1">
-            <h3 className="!font-sans font-bold text-sm">{t.loans}</h3>
+            <h3 className="font-sans! font-bold text-sm">{t.loans}</h3>
             <Link href="/loans" className="text-xs text-[#123f43] font-bold">View all →</Link>
           </div>
           <div className="flex flex-col gap-2">
             {loans.filter((loan) => loan.type === "taken").slice(0, 1).map((loan) => (
               <div key={loan.id} className="rounded-[14px] border border-red-100 bg-white px-4 py-4">
                 <p className="text-[11px] text-[#ce6860] font-bold">Loan Taken — Total due to repay</p>
-                <p className="!font-sans text-xl font-bold mt-1">{formatMoney(Number(loan.amount) - Number(loan.repaid || 0))}</p>
+                <p className="font-sans! text-xl font-bold mt-1">{formatMoney(Number(loan.amount) - Number(loan.repaid || 0))}</p>
               </div>
             ))}
             {loans.filter((loan) => loan.type === "given").slice(0, 1).map((loan) => (
               <div key={loan.id} className="rounded-[14px] border border-emerald-100 bg-white px-4 py-4">
                 <p className="text-[11px] text-[#569789] font-bold">Loan Given — Total still to receive</p>
-                <p className="!font-sans text-xl font-bold mt-1">{formatMoney(Number(loan.amount) - Number(loan.repaid || 0))}</p>
+                <p className="font-sans! text-xl font-bold mt-1">{formatMoney(Number(loan.amount) - Number(loan.repaid || 0))}</p>
               </div>
             ))}
           </div>

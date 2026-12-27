@@ -13,7 +13,7 @@ export default function AccountsPage() {
   const [showForm, setShowForm] = useState(false);
   const inputClass = "w-full bg-white border border-[#e3eae4] rounded-xl px-4 py-3 text-sm";
   return (
-    <div className="flex flex-col gap-4 max-w-[1080px] mx-auto">
+    <div className="flex flex-col gap-4 max-w-270 mx-auto">
       <div className="flex justify-end">
         <button
           type="button"

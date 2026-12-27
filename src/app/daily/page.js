@@ -9,7 +9,7 @@ export default function DailyPage() {
   const { transactions } = useMoney();
   const [date, setDate] = useState(todayString());
   return (
-    <div className="flex flex-col gap-4 max-w-[1080px] mx-auto">
+    <div className="flex flex-col gap-4 max-w-270 mx-auto">
       <div className="flex justify-end">
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
           className="bg-white border border-[#edf1ee] rounded-lg px-3 py-2.5 text-xs w-full md:w-52" />

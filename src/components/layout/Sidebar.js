@@ -23,7 +23,7 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside className="hidden md:flex w-[210px] shrink-0 min-h-screen flex-col bg-white border-r border-[#edf1ee] px-4 py-5 sticky top-0 h-screen">
+    <aside className="hidden md:flex w-52.5 shrink-0 min-h-screen flex-col bg-white border-r border-[#edf1ee] px-4 py-5 sticky top-0 h-screen">
       <div className="flex items-center gap-3 mb-8 px-1">
         <div className="relative h-10 w-10 shrink-0 overflow-hidden">
           <Image
@@ -31,12 +31,12 @@ export default function Sidebar() {
             alt="Money Tab"
             width={60}
             height={60}
-            className="absolute left-1/2 top-1/2 h-[60px] w-[60px] max-w-none -translate-x-1/2 -translate-y-1/2"
+            className="absolute left-1/2 top-1/2 h-15 w-15 max-w-none -translate-x-1/2 -translate-y-1/2"
             priority
           />
         </div>
         <div>
-          <h1 className="!font-sans font-bold text-[15px] leading-tight text-[#18211d]">Money Tab</h1>
+          <h1 className="font-sans! font-bold text-[15px] leading-tight text-[#18211d]">Money Tab</h1>
           <p className="text-[10px] text-[#7d8c84] mt-0.5">Track every money, every day</p>
         </div>
       </div>
@@ -54,7 +54,7 @@ export default function Sidebar() {
                   : "text-[#26362e] hover:bg-[#edf3ef]"
               }`}
             >
-              <NavIcon name={item.icon} className="h-[18px] w-[18px] shrink-0" />
+              <NavIcon name={item.icon} className="h-4.5 w-4.5 shrink-0" />
               {item.label}
             </Link>
           );

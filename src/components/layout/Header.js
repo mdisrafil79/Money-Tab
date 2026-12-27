@@ -31,7 +31,7 @@ export default function Header() {
               alt="Money Tab"
               width={42}
               height={42}
-              className="absolute left-1/2 top-1/2 h-[42px] w-[42px] max-w-none -translate-x-1/2 -translate-y-1/2"
+              className="absolute left-1/2 top-1/2 h-10.5 w-10.5 max-w-none -translate-x-1/2 -translate-y-1/2"
               priority
             />
           </span>

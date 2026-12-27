@@ -16,7 +16,7 @@ export default function TransactionsPage() {
   const filtered = applyFilters(transactions, filters);
 
   return (
-    <div className="flex flex-col gap-4 max-w-[1080px] mx-auto">
+    <div className="flex flex-col gap-4 max-w-270 mx-auto">
       <FilterBar filters={filters} setFilters={setFilters} />
       <TransactionList transactions={filtered} />
     </div>
