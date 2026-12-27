@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+:root {
+  --primary: #0d4d4f;
+  --primary-dark: #083d40;
+  --primary-light: #18a77a;
+  --background: #f6f8f7;
+  --card: #ffffff;
+  --text: #18211d;
+  --muted: #7a8981;
+  --income: #149b67;
+  --expense: #ed6358;
+  --border: #dde7e1;
+}
+
+body {
+  background: var(--background);
+  color: var(--text);
+  font-family: Inter, "Segoe UI", Arial, Helvetica, sans-serif;
+}
+
+h1, h2, h3 {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+/* Scrollbar সুন্দর করার জন্য */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: #c4d2c7;
+  border-radius: 10px;
+}
+
+/* Input-এ ক্লিক করলে নীল বর্ডার আসবে না, সবুজ আসবে */
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--primary-light) !important;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+}
