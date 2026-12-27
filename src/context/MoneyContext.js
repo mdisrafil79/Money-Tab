@@ -6,16 +6,32 @@ import {
   defaultExpenseCategories,
   defaultAccounts,
 } from "@/lib/categories";
-import { dummyTransactions, dummyTransfers, dummyLoans } from "@/data/dummyData";
 
 const MoneyContext = createContext();
 
 const STORAGE_KEY = "money-manager-data";
+const DEMO_IDS = {
+  transactions: new Set(["t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10"]),
+  transfers: new Set(["tr1"]),
+  loans: new Set(["l1", "l2"]),
+};
+
+function withoutDemoRows(rows, demoIds) {
+  if (!Array.isArray(rows)) return [];
+  return rows.filter((row) => row && !demoIds.has(row.id));
+}
 
 function readStoredData() {
   if (typeof window === "undefined") return null;
   try {
-    return JSON.parse(window.localStorage.getItem(STORAGE_KEY));
+    const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY));
+    if (!stored || typeof stored !== "object") return null;
+    return {
+      ...stored,
+      transactions: withoutDemoRows(stored.transactions, DEMO_IDS.transactions),
+      transfers: withoutDemoRows(stored.transfers, DEMO_IDS.transfers),
+      loans: withoutDemoRows(stored.loans, DEMO_IDS.loans),
+    };
   } catch {
     return null;
   }
@@ -23,9 +39,9 @@ function readStoredData() {
 
 export function MoneyProvider({ children }) {
   const [initialData] = useState(readStoredData);
-  const [transactions, setTransactions] = useState(initialData?.transactions || dummyTransactions);
-  const [transfers, setTransfers] = useState(initialData?.transfers || dummyTransfers);
-  const [loans, setLoans] = useState(initialData?.loans || dummyLoans);
+  const [transactions, setTransactions] = useState(initialData?.transactions || []);
+  const [transfers, setTransfers] = useState(initialData?.transfers || []);
+  const [loans, setLoans] = useState(initialData?.loans || []);
   const [accounts, setAccounts] = useState(initialData?.accounts || defaultAccounts);
   const [incomeCategories, setIncomeCategories] = useState(initialData?.incomeCategories || defaultIncomeCategories);
   const [expenseCategories, setExpenseCategories] = useState(initialData?.expenseCategories || defaultExpenseCategories);
