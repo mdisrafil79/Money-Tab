@@ -1,7 +1,7 @@
 import "server-only";
 import { MongoClient } from "mongodb";
 
-const mongoUrl = process.env.Mongo_DB_URL;
+const mongoUrl = process.env.Better_Auth_Mongo_DB_URL;
 if (!mongoUrl) {
   throw new Error("Missing required environment variable: Mongo_DB_URL");
 }
