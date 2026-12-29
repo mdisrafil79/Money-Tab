@@ -15,6 +15,9 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
+  account: {
+    storeStateStrategy: "cookie",
+  },
   socialProviders: {
     google: {
       clientId: requiredEnv("GOOGLE_CLIENT_ID"),
