@@ -13,4 +13,4 @@ if (process.env.NODE_ENV !== "production") {
   globalThis.moneyTabMongoClient = mongoClient;
 }
 
-export const mongoDb = mongoClient.db();
+export const mongoDb = mongoClient.db("money_tab");
