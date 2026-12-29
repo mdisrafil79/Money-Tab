@@ -8,9 +8,9 @@ import { formatMoney, currentMonthString } from "@/lib/format";
 
 export default function BalanceCard() {
   const { t } = useLanguage();
-  const { accounts, transactions, transfers, loans } = useMoney();
+  const { accounts, transactions, transfers, loans, deposits } = useMoney();
 
-  const totalBalance = getTotalBalance(accounts, transactions, transfers, loans);
+  const totalBalance = getTotalBalance(accounts, transactions, transfers, loans, deposits);
   const { income, expense } = getMonthlySummary(transactions, currentMonthString());
   const accountNames = accounts
     .map((account) => t[account.id] || account.name)

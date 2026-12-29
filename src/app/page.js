@@ -11,7 +11,7 @@ import { formatMoney } from "@/lib/format";
 
 export default function DashboardPage() {
   const { t } = useLanguage();
-  const { transactions, accounts, transfers, loans } = useMoney();
+  const { transactions, accounts, transfers, loans, deposits } = useMoney();
 
   const recent = [...transactions]
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -33,7 +33,7 @@ export default function DashboardPage() {
               </p>
             </div>
             <p className="text-[13px] font-bold">
-              {formatMoney(getAccountBalance(account, transactions, transfers, loans))}
+              {formatMoney(getAccountBalance(account, transactions, transfers, loans, deposits))}
             </p>
           </div>
         ))}

@@ -43,6 +43,12 @@ const iconPaths = {
       <path d="M4 7h13a2 2 0 0 1 2 2v3h-5a2 2 0 0 0 0 4h5M15 14h.01" />
     </>
   ),
+  deposits: (
+    <>
+      <path d="M4 9h16v10H4z" />
+      <path d="M7 9V6h10v3M8 13h8M12 11v6M9.5 15.5h5" />
+    </>
+  ),
   loans: (
     <>
       <circle cx="8" cy="6" r="3" />

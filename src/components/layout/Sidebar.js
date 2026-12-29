@@ -18,6 +18,7 @@ export default function Sidebar() {
     { href: "/monthly", label: t.monthly, icon: "monthly" },
     { href: "/status", label: t.status, icon: "status" },
     { href: "/accounts", label: t.accounts, icon: "accounts" },
+    { href: "/deposits", label: t.deposits, icon: "deposits" },
     { href: "/loans", label: t.loans, icon: "loans" },
     { href: "/bookmarks", label: t.bookmarks, icon: "bookmarks" },
   ];

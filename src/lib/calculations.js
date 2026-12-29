@@ -45,7 +45,7 @@ export function getStatus(transactions, month) {
 // প্রতিটা Account-এর বর্তমান ব্যালেন্স
 // Transfer-এ এক Account থেকে কমবে, আরেকটায় বাড়বে
 // Loan-এ Account থেকে টাকা যাবে/আসবে, কিন্তু Income/Expense হবে না
-export function getAccountBalance(account, transactions, transfers, loans) {
+export function getAccountBalance(account, transactions, transfers, loans, deposits = []) {
   let balance = Number(account.openingBalance) || 0;
 
   transactions
@@ -68,12 +68,18 @@ export function getAccountBalance(account, transactions, transfers, loans) {
       balance += l.type === "taken" ? -Number(l.repaid || 0) : Number(l.repaid || 0);
     });
 
+  deposits
+    .filter((d) => d.accountId === account.id)
+    .forEach((d) => {
+      balance -= Number(d.amount);
+    });
+
   return balance;
 }
 
-export function getTotalBalance(accounts, transactions, transfers, loans) {
+export function getTotalBalance(accounts, transactions, transfers, loans, deposits = []) {
   return accounts.reduce(
-    (sum, acc) => sum + getAccountBalance(acc, transactions, transfers, loans),
+    (sum, acc) => sum + getAccountBalance(acc, transactions, transfers, loans, deposits),
     0
   );
 }

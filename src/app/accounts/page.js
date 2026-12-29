@@ -7,7 +7,7 @@ import { formatMoney } from "@/lib/format";
 
 export default function AccountsPage() {
   const { t } = useLanguage();
-  const { accounts, transactions, transfers, loans, addAccount, createBackup, importBackup, storageError } = useMoney();
+  const { accounts, transactions, transfers, loans, deposits, addAccount, createBackup, importBackup, storageError } = useMoney();
   const [name, setName] = useState("");
   const [balance, setBalance] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -105,19 +105,22 @@ export default function AccountsPage() {
               <div className="w-9 h-9 rounded-lg bg-[#edf4f1] flex items-center justify-center text-base">{account.icon}</div>
               <div>
                 <p className="font-bold text-sm">{t[account.id] || account.name}</p>
-                <p className="text-[10px] text-[#9aa79f] mt-1">{transactions.filter((x) => x.accountId === account.id).length} {t.entries}</p>
+                <p className="text-[10px] text-[#9aa79f] mt-1">
+                  {transactions.filter((x) => x.accountId === account.id).length +
+                    deposits.filter((deposit) => deposit.accountId === account.id).length} {t.entries}
+                </p>
               </div>
             </div>
             <div className="text-right">
               <p className="text-[9px] text-[#a56a64]">{t.balance}</p>
-              <p className="font-bold">{formatMoney(getAccountBalance(account, transactions, transfers, loans))}</p>
+              <p className="font-bold">{formatMoney(getAccountBalance(account, transactions, transfers, loans, deposits))}</p>
             </div>
           </div>
         ))}
       </div>
       <div className="bg-[#123f43] text-white rounded-[14px] px-5 py-4 flex justify-between items-center">
         <p className="text-sm font-bold">{t.totalBalanceAcrossAccounts}</p>
-        <p className="text-2xl font-bold">{formatMoney(getTotalBalance(accounts, transactions, transfers, loans))}</p>
+        <p className="text-2xl font-bold">{formatMoney(getTotalBalance(accounts, transactions, transfers, loans, deposits))}</p>
       </div>
       {showForm && (
       <form id="add-account" className="bg-white rounded-[14px] p-5 border border-[#e8edea] flex flex-col gap-3"

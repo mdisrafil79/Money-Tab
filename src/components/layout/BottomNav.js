@@ -25,6 +25,7 @@ export default function BottomNav() {
     { href: "/transactions", label: t.transactions, icon: "transactions" },
     { href: "/daily", label: t.daily, icon: "daily" },
     { href: "/monthly", label: t.monthly, icon: "monthly" },
+    { href: "/deposits", label: t.deposits, icon: "deposits" },
     { href: "/loans", label: t.loans, icon: "loans" },
     { href: "/bookmarks", label: t.bookmarks, icon: "bookmarks" },
   ];

@@ -7,7 +7,7 @@ import { MoneyProvider } from "@/context/MoneyContext";
 
 export const metadata = {
   title: "Money Tab",
-  description: "Track your income, expense, loans and accounts",
+  description: "Track your income, expense, deposits, loans and accounts",
   icons: {
     icon: "/brand-logo.png",
     shortcut: "/brand-logo.png",

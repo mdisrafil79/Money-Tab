@@ -15,11 +15,13 @@ const DEMO_IDS = {
   transactions: new Set(["t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10"]),
   transfers: new Set(["tr1"]),
   loans: new Set(["l1", "l2"]),
+  deposits: new Set(),
 };
 const EMPTY_DATA = {
   transactions: [],
   transfers: [],
   loans: [],
+  deposits: [],
   accounts: defaultAccounts,
   incomeCategories: defaultIncomeCategories,
   expenseCategories: defaultExpenseCategories,
@@ -41,6 +43,7 @@ function persistSnapshot(data) {
         transactions: data.transactions,
         transfers: data.transfers,
         loans: data.loans,
+        deposits: data.deposits,
         accounts: data.accounts,
         incomeCategories: data.incomeCategories,
         expenseCategories: data.expenseCategories,
@@ -116,6 +119,15 @@ function isValidBackup(data) {
         typeof row.returnDate === "string"
     ) &&
     validRows(
+      data.deposits ?? [],
+      (row) =>
+        hasId(row) &&
+        typeof row.name === "string" &&
+        hasPositiveAmount(row) &&
+        typeof row.accountId === "string" &&
+        hasDate(row)
+    ) &&
+    validRows(
       data.accounts,
       (row) =>
         hasId(row) &&
@@ -140,6 +152,7 @@ function readStoredData() {
       transactions: withoutDemoRows(stored.transactions, DEMO_IDS.transactions),
       transfers: withoutDemoRows(stored.transfers, DEMO_IDS.transfers),
       loans: withoutDemoRows(stored.loans, DEMO_IDS.loans),
+      deposits: withoutDemoRows(stored.deposits, DEMO_IDS.deposits),
       accounts: Array.isArray(stored.accounts) ? stored.accounts : defaultAccounts,
       incomeCategories: Array.isArray(stored.incomeCategories)
         ? stored.incomeCategories
@@ -195,6 +208,7 @@ export function MoneyProvider({ children }) {
     transactions,
     transfers,
     loans,
+    deposits,
     accounts,
     incomeCategories,
     expenseCategories,
@@ -254,6 +268,29 @@ export function MoneyProvider({ children }) {
     }));
   }
 
+  function addDeposit(data) {
+    updateStore((prev) => ({
+      ...prev,
+      deposits: [{ ...data, id: Date.now().toString() }, ...prev.deposits],
+    }));
+  }
+
+  function deleteDeposit(id) {
+    updateStore((prev) => ({
+      ...prev,
+      deposits: prev.deposits.filter((deposit) => deposit.id !== id),
+    }));
+  }
+
+  function updateDeposit(id, data) {
+    updateStore((prev) => ({
+      ...prev,
+      deposits: prev.deposits.map((deposit) =>
+        deposit.id === id ? { ...deposit, ...data } : deposit
+      ),
+    }));
+  }
+
   function updateLoan(id, data) {
     updateStore((prev) => ({
       ...prev,
@@ -298,6 +335,7 @@ export function MoneyProvider({ children }) {
       transactions,
       transfers,
       loans,
+      deposits,
       accounts,
       incomeCategories,
       expenseCategories,
@@ -311,6 +349,7 @@ export function MoneyProvider({ children }) {
       transactions: withoutDemoRows(data.transactions, DEMO_IDS.transactions),
       transfers: withoutDemoRows(data.transfers, DEMO_IDS.transfers),
       loans: withoutDemoRows(data.loans, DEMO_IDS.loans),
+      deposits: withoutDemoRows(data.deposits, DEMO_IDS.deposits),
       accounts: data.accounts,
       incomeCategories: data.incomeCategories,
       expenseCategories: data.expenseCategories,
@@ -349,6 +388,7 @@ export function MoneyProvider({ children }) {
         transactions,
         transfers,
         loans,
+        deposits,
         accounts,
         incomeCategories,
         expenseCategories,
@@ -363,6 +403,9 @@ export function MoneyProvider({ children }) {
         updateLoan,
         deleteLoan,
         repayLoan,
+        addDeposit,
+        deleteDeposit,
+        updateDeposit,
         createBackup,
         importBackup,
         addAccount,

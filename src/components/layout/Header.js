@@ -16,6 +16,7 @@ export default function Header() {
     "/monthly": t.monthly,
     "/status": t.status,
     "/accounts": t.accounts,
+    "/deposits": t.deposits,
     "/loans": t.loans,
     "/bookmarks": t.bookmarks,
     "/add": t.add,

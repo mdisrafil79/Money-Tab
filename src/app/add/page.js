@@ -4,6 +4,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import TransactionForm from "@/components/forms/TransactionForm";
 import TransferForm from "@/components/forms/TransferForm";
 import LoanForm from "@/components/forms/LoanForm";
+import DepositForm from "@/components/forms/DepositForm";
 
 function subscribeToLocation(callback) {
   window.addEventListener("popstate", callback);
@@ -32,7 +33,7 @@ export default function AddPage() {
   const [selectedType, setSelectedType] = useState(null);
   const tab =
     selectedTab ||
-    (["transaction", "transfer", "loan"].includes(requestedTab)
+    (["transaction", "transfer", "deposit", "loan"].includes(requestedTab)
       ? requestedTab
       : "transaction");
   const initialType =
@@ -43,6 +44,7 @@ export default function AddPage() {
   const tabs = [
     { id: "transaction", label: `${t.income} / ${t.expense}` },
     { id: "transfer", label: t.transfer },
+    { id: "deposit", label: t.deposits },
     { id: "loan", label: t.loans },
   ];
   return (
@@ -57,6 +59,7 @@ export default function AddPage() {
       </div>
       {tab === "transaction" && <TransactionForm key={initialType} initialType={initialType} />}
       {tab === "transfer" && <TransferForm />}
+      {tab === "deposit" && <DepositForm />}
       {tab === "loan" && <LoanForm />}
     </div>
   );
