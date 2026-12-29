@@ -10,7 +10,7 @@ export default function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const { t, language, changeLanguage } = useLanguage();
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
 
   const titles = {
     "/": t.dashboard,
@@ -62,7 +62,7 @@ export default function Header() {
                     showToast(result.error.message || t.authGenericError, "error");
                     return;
                   }
-                  router.replace("/sign-in");
+                  router.replace("/");
                   router.refresh();
                 } catch (error) {
                   showToast(
@@ -76,6 +76,15 @@ export default function Header() {
               {t.signOut}
             </button>
           </>
+        )}
+        {!session?.user && !isPending && (
+          <button
+            type="button"
+            onClick={() => router.push("/sign-in")}
+            className="rounded-full border border-[#e3eae4] bg-white px-3 py-1.5 text-xs font-bold text-[#123f43]"
+          >
+            {t.signIn}
+          </button>
         )}
         <div className="flex bg-white border border-[#e3eae4] rounded-full p-1">
           <button

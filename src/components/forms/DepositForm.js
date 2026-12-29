@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 import { useMoney } from "@/context/MoneyContext";
 import { todayString } from "@/lib/format";
+import { useRequireAuth } from "@/lib/useRequireAuth";
 
 export default function DepositForm() {
   const { t } = useLanguage();
   const { accounts, addDeposit } = useMoney();
   const router = useRouter();
+  const { requireSignIn } = useRequireAuth();
   const [form, setForm] = useState({
     name: "",
     amount: "",
@@ -24,6 +26,7 @@ export default function DepositForm() {
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
+        if (!requireSignIn()) return;
         if (!form.name.trim()) return;
         addDeposit({
           ...form,

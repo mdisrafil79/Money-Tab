@@ -6,11 +6,13 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useMoney } from "@/context/MoneyContext";
 import { getCategoryName } from "@/lib/categories";
 import { todayString } from "@/lib/format";
+import { useRequireAuth } from "@/lib/useRequireAuth";
 
 export default function TransactionForm({ initialType = "expense" }) {
   const { t } = useLanguage();
   const { accounts, incomeCategories, expenseCategories, addTransaction, addCategory } = useMoney();
   const router = useRouter();
+  const { requireSignIn } = useRequireAuth();
   const [type, setType] = useState(initialType);
   const [form, setForm] = useState({
     date: todayString(),
@@ -37,13 +39,14 @@ export default function TransactionForm({ initialType = "expense" }) {
   }
   function handleCategoryChange(value) {
     if (value === "__add__") {
+      if (!requireSignIn()) return;
       const name = prompt(t.newCategory);
       if (name) { const c = addCategory(type, name); setForm({ ...form, categoryId: c.id }); }
     } else setForm({ ...form, categoryId: value });
   }
 
   return (
-    <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); addTransaction({ ...form, type, amount: Number(form.amount) }); router.push("/transactions"); }}>
+    <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (!requireSignIn()) return; addTransaction({ ...form, type, amount: Number(form.amount) }); router.push("/transactions"); }}>
       <div className="flex bg-white border border-[#e3eae4] rounded-full p-1">
         {["income", "expense"].map((x) => (
           <button type="button" key={x} onClick={() => changeType(x)}

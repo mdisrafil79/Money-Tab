@@ -7,9 +7,11 @@ import { findCategory, getCategoryName } from "@/lib/categories";
 import { formatSignedMoney, formatDate } from "@/lib/format";
 import Modal from "@/components/ui/Modal";
 import { showToast } from "@/components/ui/Toast";
+import { useRequireAuth } from "@/lib/useRequireAuth";
 
 export default function TransactionItem({ transaction }) {
   const { t, language } = useLanguage();
+  const { requireSignIn } = useRequireAuth();
   const {
     allCategories,
     incomeCategories,
@@ -28,6 +30,7 @@ export default function TransactionItem({ transaction }) {
     form?.type === "income" ? incomeCategories : expenseCategories;
 
   function startEditing() {
+    if (!requireSignIn()) return;
     setForm({
       type: transaction.type,
       date: transaction.date,
@@ -42,6 +45,7 @@ export default function TransactionItem({ transaction }) {
 
   function saveEdit(event) {
     event.preventDefault();
+    if (!requireSignIn()) return;
     updateTransaction(transaction.id, {
       ...form,
       amount: Number(form.amount),
@@ -50,6 +54,7 @@ export default function TransactionItem({ transaction }) {
   }
 
   function removeTransaction() {
+    if (!requireSignIn()) return;
     deleteTransaction(transaction.id);
     showToast(t.transactionDeleted);
   }
@@ -104,7 +109,9 @@ export default function TransactionItem({ transaction }) {
       </button>
       <button
         type="button"
-        onClick={() => toggleBookmark(transaction.id)}
+        onClick={() => {
+          if (requireSignIn()) toggleBookmark(transaction.id);
+        }}
         className={`text-lg shrink-0 ${transaction.bookmarked ? "text-amber-400" : "text-[#b8c1bc]"}`}
         title={t.bookmarks}
       >

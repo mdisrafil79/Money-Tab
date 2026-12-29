@@ -4,17 +4,20 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 import { useMoney } from "@/context/MoneyContext";
 import { todayString } from "@/lib/format";
+import { useRequireAuth } from "@/lib/useRequireAuth";
 
 export default function LoanForm() {
   const { t } = useLanguage();
   const { accounts, addLoan } = useMoney();
   const router = useRouter();
+  const { requireSignIn } = useRequireAuth();
   const [type, setType] = useState("given");
   const [form, setForm] = useState({ personName: "", amount: "", accountId: "cash", date: todayString(), returnDate: todayString(), notes: "" });
   const inputClass = "w-full bg-white border border-[#e3eae4] rounded-xl px-4 py-3 text-sm";
   return (
     <form className="flex flex-col gap-3" onSubmit={(e) => {
       e.preventDefault();
+      if (!requireSignIn()) return;
       if (form.returnDate < form.date) return;
       addLoan({ ...form, type, amount: Number(form.amount) });
       router.push("/loans");

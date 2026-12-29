@@ -7,10 +7,12 @@ import { getLoanRemaining, getLoanStatus } from "@/lib/calculations";
 import { formatMoney, formatDate } from "@/lib/format";
 import Modal from "@/components/ui/Modal";
 import { showToast } from "@/components/ui/Toast";
+import { useRequireAuth } from "@/lib/useRequireAuth";
 
 export default function LoansPage() {
   const { t, language } = useLanguage();
   const { loans, accounts, repayLoan, updateLoan, deleteLoan } = useMoney();
+  const { requireSignIn } = useRequireAuth();
   const router = useRouter();
   const [tab, setTab] = useState("given");
   const [editingLoanId, setEditingLoanId] = useState(null);
@@ -19,6 +21,7 @@ export default function LoansPage() {
   const list = loans.filter((l) => l.type === tab);
 
   function startEditing(loan) {
+    if (!requireSignIn()) return;
     setEditingLoanId(loan.id);
     setEditForm({
       type: loan.type,
@@ -34,6 +37,7 @@ export default function LoansPage() {
 
   function saveLoan(event) {
     event.preventDefault();
+    if (!requireSignIn()) return;
     if (Number(editForm.amount) < editForm.repaid) return;
     updateLoan(editingLoanId, {
       ...editForm,
@@ -44,6 +48,7 @@ export default function LoansPage() {
   }
 
   function removeLoan(loan) {
+    if (!requireSignIn()) return;
     deleteLoan(loan.id);
     showToast(t.loanDeleted);
   }
@@ -102,6 +107,7 @@ export default function LoansPage() {
                   className="mt-4"
                   onSubmit={(event) => {
                     event.preventDefault();
+                    if (!requireSignIn()) return;
                     const form = event.currentTarget;
                     const amount = form.elements.repayment.value;
                     if (!repayLoan(loan.id, amount)) {

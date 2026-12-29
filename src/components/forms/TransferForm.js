@@ -4,17 +4,20 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 import { useMoney } from "@/context/MoneyContext";
 import { todayString } from "@/lib/format";
+import { useRequireAuth } from "@/lib/useRequireAuth";
 
 export default function TransferForm() {
   const { t } = useLanguage();
   const { accounts, addTransfer } = useMoney();
   const router = useRouter();
+  const { requireSignIn } = useRequireAuth();
   const [form, setForm] = useState({ fromAccountId: "bank", toAccountId: "bkash", amount: "", date: todayString(), notes: "" });
   const [error, setError] = useState("");
   const inputClass = "w-full bg-white border border-[#e3eae4] rounded-xl px-4 py-3 text-sm";
   return (
     <form className="flex flex-col gap-3" onSubmit={(e) => {
       e.preventDefault();
+      if (!requireSignIn()) return;
       if (form.fromAccountId === form.toAccountId) {
         setError(t.transferAccountsMustDiffer);
         return;

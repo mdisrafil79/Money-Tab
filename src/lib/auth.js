@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
-import { MongoClient } from "mongodb";
+import { mongoClient, mongoDb } from "@/lib/mongodb";
 
 const requiredEnv = (name) => {
   const value = process.env[name];
@@ -8,18 +8,10 @@ const requiredEnv = (name) => {
   return value;
 };
 
-const mongoClient =
-  globalThis.moneyTabMongoClient ||
-  new MongoClient(requiredEnv("Mongo_DB_URL"));
-
-if (process.env.NODE_ENV !== "production") {
-  globalThis.moneyTabMongoClient = mongoClient;
-}
-
 export const auth = betterAuth({
   baseURL: requiredEnv("BETTER_AUTH_URL"),
   secret: requiredEnv("BETTER_AUTH_SECRET"),
-  database: mongodbAdapter(mongoClient.db(), { client: mongoClient }),
+  database: mongodbAdapter(mongoDb, { client: mongoClient }),
   emailAndPassword: {
     enabled: true,
   },

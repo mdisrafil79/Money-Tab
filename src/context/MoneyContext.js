@@ -1,16 +1,25 @@
 "use client";
 
-import { createContext, useContext, useSyncExternalStore } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   defaultIncomeCategories,
   defaultExpenseCategories,
   defaultAccounts,
 } from "@/lib/categories";
 import { canRepayLoan } from "@/lib/calculations";
+import { isValidMoneyData } from "@/lib/money-data";
+import { authClient } from "@/lib/auth-client";
+import { useLanguage } from "@/context/LanguageContext";
+import { showToast } from "@/components/ui/Toast";
 
 const MoneyContext = createContext();
 
-const STORAGE_KEY = "money-manager-data";
 const DEMO_IDS = {
   transactions: new Set(["t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10"]),
   transfers: new Set(["tr1"]),
@@ -29,31 +38,17 @@ const EMPTY_DATA = {
 };
 let clientSnapshot = EMPTY_DATA;
 let isStoreInitialized = false;
+let activeUserId = null;
+let writeQueue = Promise.resolve();
+let loadGeneration = 0;
 const storeListeners = new Set();
+
+function createId() {
+  return globalThis.crypto?.randomUUID?.() || Date.now().toString();
+}
 
 function notifyStore() {
   storeListeners.forEach((listener) => listener());
-}
-
-function persistSnapshot(data) {
-  try {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        transactions: data.transactions,
-        transfers: data.transfers,
-        loans: data.loans,
-        deposits: data.deposits,
-        accounts: data.accounts,
-        incomeCategories: data.incomeCategories,
-        expenseCategories: data.expenseCategories,
-      })
-    );
-    return true;
-  } catch (error) {
-    console.error("Unable to save Money Tab data to local storage.", error);
-    return false;
-  }
 }
 
 function withoutDemoRows(rows, demoIds) {
@@ -61,149 +56,223 @@ function withoutDemoRows(rows, demoIds) {
   return rows.filter((row) => row && !demoIds.has(row.id));
 }
 
-function validRows(rows, isValidRow) {
-  if (!Array.isArray(rows)) return false;
-  const ids = new Set();
-  return rows.every((row) => {
-    if (!isValidRow(row) || ids.has(row.id)) return false;
-    ids.add(row.id);
-    return true;
-  });
-}
-
 function isValidBackup(data) {
-  const isRecord = (value) => value && typeof value === "object" && !Array.isArray(value);
-  const hasId = (row) => isRecord(row) && typeof row.id === "string" && row.id.length > 0;
-  const hasDate = (row) => typeof row.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.date);
-  const hasPositiveAmount = (row) =>
-    Number.isFinite(Number(row.amount)) && Number(row.amount) > 0;
-  const validCategory = (row) =>
-    hasId(row) &&
-    (row.type === "income" || row.type === "expense") &&
-    typeof row.icon === "string" &&
-    typeof row.color === "string";
-
   return (
     data?.format === "money-tab-backup" &&
     data.version === 1 &&
-    validRows(
-      data.transactions,
-      (row) =>
-        hasId(row) &&
-        (row.type === "income" || row.type === "expense") &&
-        hasPositiveAmount(row) &&
-        typeof row.categoryId === "string" &&
-        typeof row.accountId === "string" &&
-        hasDate(row)
-    ) &&
-    validRows(
-      data.transfers,
-      (row) =>
-        hasId(row) &&
-        hasPositiveAmount(row) &&
-        typeof row.fromAccountId === "string" &&
-        typeof row.toAccountId === "string" &&
-        row.fromAccountId !== row.toAccountId &&
-        hasDate(row)
-    ) &&
-    validRows(
-      data.loans,
-      (row) =>
-        hasId(row) &&
-        (row.type === "given" || row.type === "taken") &&
-        typeof row.personName === "string" &&
-        hasPositiveAmount(row) &&
-        Number.isFinite(Number(row.repaid || 0)) &&
-        typeof row.accountId === "string" &&
-        hasDate(row) &&
-        typeof row.returnDate === "string"
-    ) &&
-    validRows(
-      data.deposits ?? [],
-      (row) =>
-        hasId(row) &&
-        typeof row.name === "string" &&
-        hasPositiveAmount(row) &&
-        typeof row.accountId === "string" &&
-        hasDate(row)
-    ) &&
-    validRows(
-      data.accounts,
-      (row) =>
-        hasId(row) &&
-        typeof row.name === "string" &&
-        typeof row.type === "string" &&
-        typeof row.icon === "string" &&
-        Number.isFinite(Number(row.openingBalance))
-    ) &&
-    validRows(data.incomeCategories, (row) => validCategory(row) && row.type === "income") &&
-    validRows(data.expenseCategories, (row) => validCategory(row) && row.type === "expense")
+    isValidMoneyData(data)
   );
-}
-
-function readStoredData() {
-  if (typeof window === "undefined") return null;
-  try {
-    const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY));
-    if (!stored || typeof stored !== "object") return null;
-    return {
-      ...EMPTY_DATA,
-      ...stored,
-      transactions: withoutDemoRows(stored.transactions, DEMO_IDS.transactions),
-      transfers: withoutDemoRows(stored.transfers, DEMO_IDS.transfers),
-      loans: withoutDemoRows(stored.loans, DEMO_IDS.loans),
-      deposits: withoutDemoRows(stored.deposits, DEMO_IDS.deposits),
-      accounts: Array.isArray(stored.accounts) ? stored.accounts : defaultAccounts,
-      incomeCategories: Array.isArray(stored.incomeCategories)
-        ? stored.incomeCategories
-        : defaultIncomeCategories,
-      expenseCategories: Array.isArray(stored.expenseCategories)
-        ? stored.expenseCategories
-        : defaultExpenseCategories,
-      storageError: false,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function initializeStore() {
-  if (isStoreInitialized || typeof window === "undefined") return;
-  const stored = readStoredData();
-  isStoreInitialized = true;
-  if (stored) {
-    clientSnapshot = stored;
-    if (!persistSnapshot(stored)) clientSnapshot = { ...stored, storageError: true };
-  }
-  notifyStore();
 }
 
 function subscribeToStore(listener) {
   storeListeners.add(listener);
-  initializeStore();
   return () => storeListeners.delete(listener);
 }
 
-function updateStore(updater) {
-  if (!isStoreInitialized && typeof window !== "undefined") initializeStore();
+function toRemoteData(data) {
+  return {
+    transactions: data.transactions,
+    transfers: data.transfers,
+    loans: data.loans,
+    deposits: data.deposits,
+    accounts: data.accounts,
+    incomeCategories: data.incomeCategories,
+    expenseCategories: data.expenseCategories,
+  };
+}
+
+function persistSnapshot(data, userId) {
+  const snapshot = toRemoteData(data);
+  writeQueue = writeQueue
+    .catch(() => {})
+    .then(async () => {
+      const response = await fetch("/api/money-data", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "x-money-user-id": userId,
+        },
+        body: JSON.stringify(snapshot),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(result?.error || "Unable to save your data.");
+      }
+
+      if (activeUserId === userId && clientSnapshot.storageError) {
+        clientSnapshot = { ...clientSnapshot, storageError: false };
+        notifyStore();
+      }
+      return true;
+    })
+    .catch((error) => {
+      console.error("Unable to save Money Tab data to MongoDB.", error);
+      if (activeUserId === userId) {
+        clientSnapshot = { ...clientSnapshot, storageError: true };
+        notifyStore();
+      }
+      return false;
+    });
+  return writeQueue;
+}
+
+function persistOperation(operation, userId) {
+  writeQueue = writeQueue
+    .catch(() => {})
+    .then(async () => {
+      const response = await fetch("/api/money-data", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-money-user-id": userId,
+        },
+        body: JSON.stringify(operation),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(result?.error || "Unable to save your data.");
+      }
+
+      if (activeUserId === userId && clientSnapshot.storageError) {
+        clientSnapshot = { ...clientSnapshot, storageError: false };
+        notifyStore();
+      }
+      return true;
+    })
+    .catch((error) => {
+      console.error("Unable to update Money Tab data in MongoDB.", error);
+      if (activeUserId === userId) {
+        clientSnapshot = { ...clientSnapshot, storageError: true };
+        notifyStore();
+      }
+      return false;
+    });
+  return writeQueue;
+}
+
+function updateStore(updater, operation) {
+  if (!isStoreInitialized || !activeUserId) return false;
   const next = updater(clientSnapshot);
   if (next === clientSnapshot) return true;
   clientSnapshot = { ...next, storageError: false };
-  const persisted =
-    typeof window === "undefined" || persistSnapshot(clientSnapshot);
-  if (!persisted) {
-    clientSnapshot = { ...clientSnapshot, storageError: true };
-  }
+  const userId = activeUserId;
+  if (operation) void persistOperation(operation, userId);
+  else void persistSnapshot(clientSnapshot, userId);
   notifyStore();
-  return persisted;
+  return true;
 }
 
 export function MoneyProvider({ children }) {
+  const { t } = useLanguage();
+  const { data: session, isPending } = authClient.useSession();
+  const userId = session?.user?.id || null;
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [loadState, setLoadState] = useState({
+    userId: null,
+    attempt: -1,
+    status: "idle",
+  });
+  const loadError =
+    Boolean(userId) &&
+    loadState.userId === userId &&
+    loadState.attempt === loadAttempt &&
+    loadState.status === "error";
+  const isLoading =
+    isPending ||
+    (Boolean(userId) &&
+      !loadError &&
+      (!isStoreInitialized ||
+        loadState.userId !== userId ||
+        loadState.attempt !== loadAttempt ||
+        loadState.status !== "ready"));
   const data = useSyncExternalStore(
     subscribeToStore,
     () => clientSnapshot,
     () => EMPTY_DATA
   );
+  const visibleData =
+    userId && activeUserId === userId ? data : EMPTY_DATA;
+
+  useEffect(() => {
+    const generation = ++loadGeneration;
+    if (isPending) {
+      activeUserId = null;
+      isStoreInitialized = false;
+      clientSnapshot = EMPTY_DATA;
+      notifyStore();
+      return;
+    }
+
+    activeUserId = userId;
+    isStoreInitialized = false;
+    clientSnapshot = EMPTY_DATA;
+    notifyStore();
+
+    if (!userId) {
+      return;
+    }
+
+    fetch("/api/money-data", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) {
+          const result = await response.json().catch(() => null);
+          throw new Error(result?.error || "Unable to load your data.");
+        }
+        return response.json();
+      })
+      .then(({ data: storedData }) => {
+        if (generation !== loadGeneration || activeUserId !== userId) return;
+        const loadedData = {
+          ...EMPTY_DATA,
+          ...storedData,
+          deposits: Array.isArray(storedData.deposits) ? storedData.deposits : [],
+          accounts:
+            Array.isArray(storedData.accounts) && storedData.accounts.length > 0
+              ? storedData.accounts
+              : defaultAccounts,
+          incomeCategories:
+            Array.isArray(storedData.incomeCategories) &&
+            storedData.incomeCategories.length > 0
+              ? storedData.incomeCategories
+              : defaultIncomeCategories,
+          expenseCategories:
+            Array.isArray(storedData.expenseCategories) &&
+            storedData.expenseCategories.length > 0
+              ? storedData.expenseCategories
+              : defaultExpenseCategories,
+          storageError: false,
+        };
+        const isNewUser = Object.values(storedData).every(
+          (rows) => Array.isArray(rows) && rows.length === 0
+        );
+        if (!isValidMoneyData(loadedData)) {
+          throw new Error("The stored money data is invalid.");
+        }
+        clientSnapshot = loadedData;
+        isStoreInitialized = true;
+        if (isNewUser) void persistSnapshot(loadedData, userId);
+        setLoadState({ userId, attempt: loadAttempt, status: "ready" });
+        notifyStore();
+      })
+      .catch((error) => {
+        console.error("Unable to load Money Tab data from MongoDB.", error);
+        if (generation !== loadGeneration || activeUserId !== userId) return;
+        setLoadState({ userId, attempt: loadAttempt, status: "error" });
+      });
+
+    return () => {
+      if (generation === loadGeneration) loadGeneration += 1;
+    };
+  }, [isPending, userId, loadAttempt]);
+
+  useEffect(() => {
+    if (data.storageError) showToast(t.storageError, "error");
+  }, [data.storageError, t.storageError]);
+
+  function retryLoad() {
+    setLoadAttempt((attempt) => attempt + 1);
+  }
+
   const {
     transactions,
     transfers,
@@ -213,25 +282,23 @@ export function MoneyProvider({ children }) {
     incomeCategories,
     expenseCategories,
     storageError,
-  } = data;
+  } = visibleData;
 
   const allCategories = [...incomeCategories, ...expenseCategories];
 
   function addTransaction(data) {
+    const transaction = { ...data, id: createId(), bookmarked: false };
     updateStore((prev) => ({
       ...prev,
-      transactions: [
-        { ...data, id: Date.now().toString(), bookmarked: false },
-        ...prev.transactions,
-      ],
-    }));
+      transactions: [transaction, ...prev.transactions],
+    }), { action: "insert", collection: "transactions", record: transaction });
   }
 
   function deleteTransaction(id) {
     updateStore((prev) => ({
       ...prev,
       transactions: prev.transactions.filter((transaction) => transaction.id !== id),
-    }));
+    }), { action: "delete", collection: "transactions", id });
   }
 
   function updateTransaction(id, data) {
@@ -240,46 +307,57 @@ export function MoneyProvider({ children }) {
       transactions: prev.transactions.map((transaction) =>
         transaction.id === id ? { ...transaction, ...data } : transaction
       ),
-    }));
+    }), { action: "update", collection: "transactions", id, changes: data });
   }
 
   function toggleBookmark(id) {
+    const transaction = clientSnapshot.transactions.find((item) => item.id === id);
+    if (!transaction) return;
+    const bookmarked = !transaction.bookmarked;
     updateStore((prev) => ({
       ...prev,
       transactions: prev.transactions.map((transaction) =>
         transaction.id === id
-          ? { ...transaction, bookmarked: !transaction.bookmarked }
+          ? { ...transaction, bookmarked }
           : transaction
       ),
-    }));
+    }), {
+      action: "update",
+      collection: "transactions",
+      id,
+      changes: { bookmarked },
+    });
   }
 
   function addTransfer(data) {
+    const transfer = { ...data, id: createId() };
     updateStore((prev) => ({
       ...prev,
-      transfers: [{ ...data, id: Date.now().toString() }, ...prev.transfers],
-    }));
+      transfers: [transfer, ...prev.transfers],
+    }), { action: "insert", collection: "transfers", record: transfer });
   }
 
   function addLoan(data) {
+    const loan = { ...data, id: createId(), repaid: 0 };
     updateStore((prev) => ({
       ...prev,
-      loans: [{ ...data, id: Date.now().toString(), repaid: 0 }, ...prev.loans],
-    }));
+      loans: [loan, ...prev.loans],
+    }), { action: "insert", collection: "loans", record: loan });
   }
 
   function addDeposit(data) {
+    const deposit = { ...data, id: createId() };
     updateStore((prev) => ({
       ...prev,
-      deposits: [{ ...data, id: Date.now().toString() }, ...prev.deposits],
-    }));
+      deposits: [deposit, ...prev.deposits],
+    }), { action: "insert", collection: "deposits", record: deposit });
   }
 
   function deleteDeposit(id) {
     updateStore((prev) => ({
       ...prev,
       deposits: prev.deposits.filter((deposit) => deposit.id !== id),
-    }));
+    }), { action: "delete", collection: "deposits", id });
   }
 
   function updateDeposit(id, data) {
@@ -288,21 +366,21 @@ export function MoneyProvider({ children }) {
       deposits: prev.deposits.map((deposit) =>
         deposit.id === id ? { ...deposit, ...data } : deposit
       ),
-    }));
+    }), { action: "update", collection: "deposits", id, changes: data });
   }
 
   function updateLoan(id, data) {
     updateStore((prev) => ({
       ...prev,
       loans: prev.loans.map((loan) => (loan.id === id ? { ...loan, ...data } : loan)),
-    }));
+    }), { action: "update", collection: "loans", id, changes: data });
   }
 
   function deleteLoan(id) {
     updateStore((prev) => ({
       ...prev,
       loans: prev.loans.filter((loan) => loan.id !== id),
-    }));
+    }), { action: "delete", collection: "loans", id });
   }
 
   function repayLoan(id, amount) {
@@ -324,7 +402,17 @@ export function MoneyProvider({ children }) {
             }
           : item
       ),
-    }));
+    }), {
+      action: "update",
+      collection: "loans",
+      id,
+      changes: {
+          repaid: Math.min(
+            Number(loan.amount),
+            Number(loan.repaid || 0) + repayment
+          ),
+      },
+    });
     return true;
   }
 
@@ -342,7 +430,7 @@ export function MoneyProvider({ children }) {
     };
   }
 
-  function importBackup(data) {
+  async function importBackup(data) {
     if (!isValidBackup(data)) return false;
 
     const persisted = updateStore(() => ({
@@ -355,29 +443,37 @@ export function MoneyProvider({ children }) {
       expenseCategories: data.expenseCategories,
       storageError: false,
     }));
-    return persisted ? true : "storage-error";
+    if (!persisted) return "storage-error";
+    return (await writeQueue) ? true : "storage-error";
   }
 
   function addAccount(data) {
+    const account = { ...data, id: createId() };
     updateStore((prev) => ({
       ...prev,
-      accounts: [...prev.accounts, { ...data, id: Date.now().toString() }],
-    }));
+      accounts: [...prev.accounts, account],
+    }), { action: "insert", collection: "accounts", record: account });
   }
 
   // ইউজার নিজে Category বানালে
   function addCategory(type, name) {
     const newCategory = {
-      id: Date.now().toString(),
+      id: createId(),
       name,
       type,
       icon: "🏷️",
       color: "#64748b",
     };
-    updateStore((prev) =>
-      type === "income"
-        ? { ...prev, incomeCategories: [...prev.incomeCategories, newCategory] }
-        : { ...prev, expenseCategories: [...prev.expenseCategories, newCategory] }
+    updateStore(
+      (prev) =>
+        type === "income"
+          ? { ...prev, incomeCategories: [...prev.incomeCategories, newCategory] }
+          : { ...prev, expenseCategories: [...prev.expenseCategories, newCategory] },
+      {
+        action: "insert",
+        collection: type === "income" ? "incomeCategories" : "expenseCategories",
+        record: newCategory,
+      }
     );
     return newCategory;
   }
@@ -394,6 +490,9 @@ export function MoneyProvider({ children }) {
         expenseCategories,
         allCategories,
         storageError,
+        isLoading,
+        loadError,
+        retryLoad,
         addTransaction,
         deleteTransaction,
         updateTransaction,

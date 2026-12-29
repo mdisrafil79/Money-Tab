@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import { authClient } from "@/lib/auth-client";
+import { getPostAuthPath } from "@/lib/useRequireAuth";
 
 export default function AuthForm({ mode }) {
   const { t } = useLanguage();
@@ -31,7 +32,7 @@ export default function AuthForm({ mode }) {
         return;
       }
 
-      router.replace("/");
+      router.replace(getPostAuthPath());
       router.refresh();
     } catch (authError) {
       setError(authError instanceof Error ? authError.message : t.authGenericError);
@@ -47,7 +48,7 @@ export default function AuthForm({ mode }) {
     try {
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/",
+        callbackURL: getPostAuthPath(),
       });
       if (result.error) setError(result.error.message || t.authGenericError);
     } catch (authError) {

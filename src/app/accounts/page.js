@@ -4,9 +4,11 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useMoney } from "@/context/MoneyContext";
 import { getAccountBalance, getTotalBalance } from "@/lib/calculations";
 import { formatMoney } from "@/lib/format";
+import { useRequireAuth } from "@/lib/useRequireAuth";
 
 export default function AccountsPage() {
   const { t } = useLanguage();
+  const { requireSignIn } = useRequireAuth();
   const { accounts, transactions, transfers, loans, deposits, addAccount, createBackup, importBackup, storageError } = useMoney();
   const [name, setName] = useState("");
   const [balance, setBalance] = useState("");
@@ -16,6 +18,7 @@ export default function AccountsPage() {
   const inputClass = "w-full bg-white border border-[#e3eae4] rounded-xl px-4 py-3 text-sm";
 
   function exportData() {
+    if (!requireSignIn()) return;
     const file = new Blob([JSON.stringify(createBackup(), null, 2)], {
       type: "application/json",
     });
@@ -29,13 +32,17 @@ export default function AccountsPage() {
   }
 
   async function importData(event) {
+    if (!requireSignIn()) {
+      event.target.value = "";
+      return;
+    }
     const file = event.target.files?.[0];
     if (!file) return;
 
     try {
       if (!window.confirm(t.confirmImportBackup)) return;
       const backup = JSON.parse(await file.text());
-      const result = importBackup(backup);
+      const result = await importBackup(backup);
       if (result === "storage-error") {
         setBackupMessage("");
         return;
@@ -64,7 +71,9 @@ export default function AccountsPage() {
         </button>
         <button
           type="button"
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => {
+            if (requireSignIn()) fileInputRef.current?.click();
+          }}
           className="bg-white border border-[#dce6e0] text-[#123f43] rounded-lg px-4 py-2.5 text-xs font-bold"
         >
           {t.importBackup}
@@ -79,7 +88,9 @@ export default function AccountsPage() {
         />
         <button
           type="button"
-          onClick={() => setShowForm((value) => !value)}
+          onClick={() => {
+            if (requireSignIn()) setShowForm((value) => !value);
+          }}
           className="bg-[#123f43] text-white rounded-lg px-4 py-2.5 text-xs font-bold"
         >
           + {t.addAccount}
@@ -124,7 +135,7 @@ export default function AccountsPage() {
       </div>
       {showForm && (
       <form id="add-account" className="bg-white rounded-[14px] p-5 border border-[#e8edea] flex flex-col gap-3"
-        onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; addAccount({ name: name.trim(), type: "cash", icon: "👛", openingBalance: Number(balance) || 0 }); setName(""); setBalance(""); }}>
+        onSubmit={(e) => { e.preventDefault(); if (!requireSignIn() || !name.trim()) return; addAccount({ name: name.trim(), type: "cash", icon: "👛", openingBalance: Number(balance) || 0 }); setName(""); setBalance(""); }}>
         <h3 className="font-bold">{t.addAccount}</h3>
         <input required value={name} onChange={(e) => setName(e.target.value)} placeholder={t.accountName} className={inputClass} />
         <input type="number" min="0" step="0.01" value={balance} onChange={(e) => setBalance(e.target.value)} placeholder={t.openingBalance} className={inputClass} />

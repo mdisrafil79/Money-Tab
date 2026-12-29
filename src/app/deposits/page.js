@@ -5,14 +5,17 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useMoney } from "@/context/MoneyContext";
 import { formatMoney, formatDate } from "@/lib/format";
 import { showToast } from "@/components/ui/Toast";
+import { useRequireAuth } from "@/lib/useRequireAuth";
 
 export default function DepositsPage() {
   const { t, language } = useLanguage();
   const { deposits, accounts, deleteDeposit, updateDeposit } = useMoney();
+  const { requireSignIn } = useRequireAuth();
   const router = useRouter();
   const total = deposits.reduce((sum, deposit) => sum + Number(deposit.amount), 0);
 
   function removeDeposit(deposit) {
+    if (!requireSignIn()) return;
     deleteDeposit(deposit.id);
     showToast(t.depositWithdrawn);
   }
@@ -64,9 +67,10 @@ export default function DepositsPage() {
                   </label>
                   <select
                     value={deposit.accountId}
-                    onChange={(event) =>
-                      updateDeposit(deposit.id, { accountId: event.target.value })
-                    }
+                    onChange={(event) => {
+                      if (!requireSignIn()) return;
+                      updateDeposit(deposit.id, { accountId: event.target.value });
+                    }}
                     className="min-w-0 max-w-36 rounded-lg border border-[#e3eae4] bg-white px-2 py-2 text-xs"
                   >
                     {accounts.map((item) => (
