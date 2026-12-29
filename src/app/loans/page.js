@@ -6,6 +6,7 @@ import { useMoney } from "@/context/MoneyContext";
 import { getLoanRemaining, getLoanStatus } from "@/lib/calculations";
 import { formatMoney, formatDate } from "@/lib/format";
 import Modal from "@/components/ui/Modal";
+import { showToast } from "@/components/ui/Toast";
 
 export default function LoansPage() {
   const { t, language } = useLanguage();
@@ -43,7 +44,8 @@ export default function LoansPage() {
   }
 
   function removeLoan(loan) {
-    if (window.confirm(t.confirmDelete)) deleteLoan(loan.id);
+    deleteLoan(loan.id);
+    showToast(t.loanDeleted);
   }
 
   return (

@@ -4,6 +4,7 @@ import BottomNav from "@/components/layout/BottomNav";
 import Header from "@/components/layout/Header";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { MoneyProvider } from "@/context/MoneyContext";
+import Toast from "@/components/ui/Toast";
 
 export const metadata = {
   title: "Money Tab",
@@ -29,6 +30,7 @@ export default function RootLayout({ children }) {
               </div>
             </div>
             <BottomNav />
+            <Toast />
           </MoneyProvider>
         </LanguageProvider>
       </body>

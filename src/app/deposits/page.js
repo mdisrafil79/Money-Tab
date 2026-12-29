@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 import { useMoney } from "@/context/MoneyContext";
 import { formatMoney, formatDate } from "@/lib/format";
+import { showToast } from "@/components/ui/Toast";
 
 export default function DepositsPage() {
   const { t, language } = useLanguage();
@@ -12,7 +13,8 @@ export default function DepositsPage() {
   const total = deposits.reduce((sum, deposit) => sum + Number(deposit.amount), 0);
 
   function removeDeposit(deposit) {
-    if (window.confirm(t.withdrawDepositConfirm)) deleteDeposit(deposit.id);
+    deleteDeposit(deposit.id);
+    showToast(t.depositWithdrawn);
   }
 
   return (

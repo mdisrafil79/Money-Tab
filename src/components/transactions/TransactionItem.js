@@ -6,6 +6,7 @@ import { useMoney } from "@/context/MoneyContext";
 import { findCategory, getCategoryName } from "@/lib/categories";
 import { formatSignedMoney, formatDate } from "@/lib/format";
 import Modal from "@/components/ui/Modal";
+import { showToast } from "@/components/ui/Toast";
 
 export default function TransactionItem({ transaction }) {
   const { t, language } = useLanguage();
@@ -49,7 +50,8 @@ export default function TransactionItem({ transaction }) {
   }
 
   function removeTransaction() {
-    if (window.confirm(t.confirmDelete)) deleteTransaction(transaction.id);
+    deleteTransaction(transaction.id);
+    showToast(t.transactionDeleted);
   }
 
   return (
