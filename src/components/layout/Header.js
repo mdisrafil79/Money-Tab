@@ -1,12 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
+import { authClient } from "@/lib/auth-client";
+import { showToast } from "@/components/ui/Toast";
 
 export default function Header() {
   const pathname = usePathname();
+  const router = useRouter();
   const { t, language, changeLanguage } = useLanguage();
+  const { data: session } = authClient.useSession();
 
   const titles = {
     "/": t.dashboard,
@@ -43,23 +47,54 @@ export default function Header() {
         </h2>
       </div>
 
-      <div className="flex bg-white border border-[#e3eae4] rounded-full p-1">
-        <button
-          onClick={() => changeLanguage("en")}
-          className={`px-4 py-1.5 rounded-full text-sm font-bold transition ${
-            language === "en" ? "bg-[#123f43] text-white" : "text-gray-500"
-          }`}
-        >
-          EN
-        </button>
-        <button
-          onClick={() => changeLanguage("bn")}
-          className={`px-4 py-1.5 rounded-full text-sm font-bold transition ${
-            language === "bn" ? "bg-[#123f43] text-white" : "text-gray-500"
-          }`}
-        >
-          বাংলা
-        </button>
+      <div className="flex items-center gap-2">
+        {session?.user && (
+          <>
+            <span className="hidden max-w-36 truncate text-xs font-semibold text-[#52756a] sm:block">
+              {session.user.name || session.user.email}
+            </span>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  const result = await authClient.signOut();
+                  if (result.error) {
+                    showToast(result.error.message || t.authGenericError, "error");
+                    return;
+                  }
+                  router.replace("/sign-in");
+                  router.refresh();
+                } catch (error) {
+                  showToast(
+                    error instanceof Error ? error.message : t.authGenericError,
+                    "error"
+                  );
+                }
+              }}
+              className="rounded-full border border-[#e3eae4] bg-white px-3 py-1.5 text-xs font-bold text-[#123f43]"
+            >
+              {t.signOut}
+            </button>
+          </>
+        )}
+        <div className="flex bg-white border border-[#e3eae4] rounded-full p-1">
+          <button
+            onClick={() => changeLanguage("en")}
+            className={`px-4 py-1.5 rounded-full text-sm font-bold transition ${
+              language === "en" ? "bg-[#123f43] text-white" : "text-gray-500"
+            }`}
+          >
+            EN
+          </button>
+          <button
+            onClick={() => changeLanguage("bn")}
+            className={`px-4 py-1.5 rounded-full text-sm font-bold transition ${
+              language === "bn" ? "bg-[#123f43] text-white" : "text-gray-500"
+            }`}
+          >
+            বাংলা
+          </button>
+        </div>
       </div>
     </header>
   );
